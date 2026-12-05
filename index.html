@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STAR SPIN</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100vh;
+ background:radial-gradient(circle at top,#172b57,#080d1b 65%);
+ color:white;
+ font-family:Arial,sans-serif;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+}
+.screen{
+ width:100%;
+ max-width:440px;
+ min-height:100vh;
+ padding:25px 20px;
+ display:none;
+ flex-direction:column;
+ align-items:center;
+}
+#start{display:flex;justify-content:center}
+.logo{
+ font-size:38px;font-weight:900;
+ letter-spacing:4px;
+ color:#65baff;
+ text-shadow:0 0 25px #168cff;
+}
+button{
+ border:0;border-radius:14px;
+ padding:17px 30px;
+ color:white;font-size:17px;
+ font-weight:bold;
+ background:linear-gradient(100deg,#167cff,#6655ff);
+ box-shadow:0 0 25px #277bff66;
+ cursor:pointer;
+}
+#start button{margin-top:45px;width:100%}
+#loading{justify-content:center}
+.progress{
+ width:100%;height:13px;
+ background:#202d48;border-radius:20px;
+ overflow:hidden;margin-top:20px;
+}
+#bar{
+ width:0;height:100%;
+ background:linear-gradient(90deg,#168cff,#a66cff);
+ transition:width .1s;
+}
+#game{gap:20px}
+.balance{
+ width:100%;padding:17px;
+ border:1px solid #3864a7;
+ background:#142442;
+ border-radius:15px;
+ display:flex;justify-content:space-between;
+ font-size:19px;font-weight:bold;
+}
+.subtitle{color:#8eabd3;font-size:13px}
+.machine{
+ width:100%;padding:22px 15px;
+ background:linear-gradient(145deg,#253f70,#101a35);
+ border:3px solid #4b8cff;
+ border-radius:25px;
+ box-shadow:0 0 35px #237bff44,inset 0 0 20px #0008;
+ text-align:center;
+}
+.machine h2{
+ margin:0 0 18px;
+ color:#b6d5ff;
+ letter-spacing:3px;
+}
+.reel{
+ height:150px;
+ display:flex;justify-content:center;
+ align-items:center;
+ gap:12px;
+ border-radius:18px;
+ background:#080f21;
+ border:2px solid #477fca;
+ overflow:hidden;
+}
+.symbol{
+ font-size:65px;
+ transition:transform .2s;
+}
+.reel.spinning .symbol{
+ animation:spin .12s linear infinite;
+}
+@keyframes spin{
+ 0%{transform:translateY(-20px) rotate(-12deg)}
+ 50%{transform:translateY(20px) rotate(12deg)}
+ 100%{transform:translateY(-20px) rotate(-12deg)}
+}
+.result{
+ font-size:25px;font-weight:bold;
+ color:#8fc5ff;margin-top:15px;
+ min-height:32px;
+}
+.multiplier{color:#f5d477}
+.controls{width:100%;display:flex;flex-direction:column;gap:12px}
+input{
+ width:100%;padding:17px;
+ border-radius:13px;
+ background:#101c34;border:1px solid #4774b5;
+ color:white;font-size:18px;text-align:center;
+ outline:none;
+}
+.play{width:100%}
+.play:disabled{opacity:.5}
+.history{
+ width:100%;padding:15px;
+ background:#142442;border-radius:15px;
+ color:#b5c9e8;font-size:13px;
+}
+.history h3{margin:0 0 10px;color:white}
+#historyList{display:flex;flex-wrap:wrap;gap:8px}
+.historyItem{background:#263e65;padding:7px 10px;border-radius:8px}
+@media(max-height:700px){
+ .screen{padding-top:15px;padding-bottom:15px;gap:12px}
+ .machine{padding:14px}
+ .reel{height:115px}
+ .symbol{font-size:48px}
+}
+</style>
+</head>
+<body>
+
+<section class="screen" id="start">
+ <div class="logo">STAR SPIN</div>
+ <p class="subtitle">THE FRUIT MACHINE</p>
+ <button onclick="startLoading()">START GAME</button>
+</section>
+
+<section class="screen" id="loading">
+ <div class="logo">STAR SPIN</div>
+ <h2>LOADING...</h2>
+ <div id="percent">0%</div>
+ <div class="progress"><div id="bar"></div></div>
+</section>
+
+<section class="screen" id="game">
+ <div class="logo">STAR SPIN</div>
+
+ <div class="balance">
+  <span>YOUR BALANCE</span>
+  <span>⭐ <span id="stars">100</span></span>
+ </div>
+
+ <div class="machine">
+  <h2>FRUIT SPIN</h2>
+  <div class="reel" id="reel">
+   <span class="symbol" id="fruit1">🍒</span>
+   <span class="symbol" id="fruit2">🍋</span>
+   <span class="symbol" id="fruit3">🍉</span>
+  </div>
+  <div class="result" id="result">GOOD LUCK!</div>
+ </div>
+
+ <div class="controls">
+  <div class="subtitle">ENTER YOUR BET (STARS)</div>
+  <input id="bet" type="number" min="1" step="1" value="10" placeholder="Enter bet">
+  <button class="play" id="play" onclick="spin()">PLAY</button>
+ </div>
+
+ <div class="history">
+  <h3>RECENT RESULTS</h3>
+  <div id="historyList">No results yet</div>
+ </div>
+</section>
+
+<script>
+const fruits=[
+ {emoji:"🍒",name:"Cherry",mult:0},
+ {emoji:"🍋",name:"Lemon",mult:0.5},
+ {emoji:"🍊",name:"Orange",mult:1},
+ {emoji:"🍇",name:"Grapes",mult:1.2},
+ {emoji:"🍉",name:"Watermelon",mult:1.5},
+ {emoji:"🍓",name:"Strawberry",mult:2},
+ {emoji:"🍍",name:"Pineapple",mult:2.5},
+ {emoji:"🥝",name:"Kiwi",mult:3},
+ {emoji:"🥭",name:"Mango",mult:3.5},
+ {emoji:"🍌",name:"Banana",mult:4},
+ {emoji:"🍑",name:"Peach",mult:4.5},
+ {emoji:"💎",name:"Bonus",mult:5}
+];
+
+let balance=100;
+let spinning=false;
+
+function showScreen(id){
+ document.querySelectorAll(".screen").forEach(s=>s.style.display="none");
+ document.getElementById(id).style.display="flex";
+}
+
+function startLoading(){
+ showScreen("loading");
+ let progress=0;
+ const timer=setInterval(()=>{
+  progress+=2;
+  document.getElementById("bar").style.width=progress+"%";
+  document.getElementById("percent").textContent=progress+"%";
+  if(progress>=100){
+   clearInterval(timer);
+   showScreen("game");
+   updateBalance();
+  }
+ },35);
+}
+
+function updateBalance(){
+ document.getElementById("stars").textContent=balance;
+}
+
+function randomFruit(){
+ return fruits[Math.floor(Math.random()*fruits.length)];
+}
+
+function spin(){
+ if(spinning)return;
+
+ const betInput=document.getElementById("bet");
+ const bet=Number(betInput.value);
+
+ if(!Number.isInteger(bet)||bet<1){
+  document.getElementById("result").textContent="INVALID BET";
+  return;
+ }
+ if(bet>balance){
+  document.getElementById("result").textContent="NOT ENOUGH STARS";
+  return;
+ }
+
+ spinning=true;
+ balance-=bet;
+ updateBalance();
+
+ const playButton=document.getElementById("play");
+ const reel=document.getElementById("reel");
+ const result=document.getElementById("result");
+
+ playButton.disabled=true;
+ reel.classList.add("spinning");
+ result.textContent="SPINNING...";
+
+ let ticks=0;
+ const symbols=[
+  document.getElementById("fruit1"),
+  document.getElementById("fruit2"),
+  document.getElementById("fruit3")
+ ];
+
+ const animation=setInterval(()=>{
+  symbols.forEach(el=>el.textContent=randomFruit().emoji);
+  ticks++;
+  if(ticks>=22){
+   clearInterval(animation);
+
+   const chosen=randomFruit();
+   symbols[0].textContent=chosen.emoji;
+   symbols[1].textContent=chosen.emoji;
+   symbols[2].textContent=chosen.emoji;
+
+   reel.classList.remove("spinning");
+
+   const multiplier=chosen.mult;
+   const winnings=Math.floor(bet*multiplier);
+   balance+=winnings;
+   updateBalance();
+
+   result.innerHTML=
+    chosen.name+" <span class='multiplier'>x"+multiplier+"</span>";
+
+   const history=document.getElementById("historyList");
+   const item=document.createElement("span");
+   item.className="historyItem";
+   item.textContent=chosen.emoji+" x"+multiplier;
+   if(history.textContent==="No results yet")history.innerHTML="";
+   history.prepend(item);
+   while(history.children.length>8)history.lastChild.remove();
+
+   spinning=false;
+   playButton.disabled=false;
+  }
+ },100);
+}
+</script>
+</body>
+</html>
